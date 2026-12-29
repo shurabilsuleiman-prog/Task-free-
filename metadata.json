@@ -1,0 +1,6 @@
+{
+  "name": "TASK FREE",
+  "description": "Professional task verification, earning, wallet and admin management platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

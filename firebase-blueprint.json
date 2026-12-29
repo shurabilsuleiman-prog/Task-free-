@@ -1,0 +1,365 @@
+{
+  "entities": {
+    "UserCloudProfile": {
+      "title": "User Cloud Profile",
+      "description": "Cloud-synced TASK FREE user profile and accessibility preferences scoped strictly to the authenticated Firebase UID.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "appUserId": {
+          "type": "string",
+          "description": "Corresponding local TASK FREE user identifier."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional contact email address."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional contact phone number."
+        },
+        "referralCode": {
+          "type": "string",
+          "description": "Optional referral code assigned to the user."
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "ha"],
+          "description": "Preferred UI language code (English or Hausa)."
+        },
+        "lowDataMode": {
+          "type": "boolean",
+          "description": "Whether low-data accessibility mode is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "appUserId",
+        "fullName",
+        "preferredLanguage",
+        "lowDataMode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudBankAccount": {
+      "title": "Cloud Bank Account",
+      "description": "Masked Nigerian payout bank account synced under the owning user's path.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Name of the Nigerian bank (e.g., Kuda Bank, OPay, GTBank)."
+        },
+        "bankCode": {
+          "type": "string",
+          "description": "Paystack / CBN bank code."
+        },
+        "accountNumberMasked": {
+          "type": "string",
+          "description": "Masked bank account number for privacy-safe cloud sync."
+        },
+        "accountName": {
+          "type": "string",
+          "description": "Verified account holder name."
+        },
+        "preferred": {
+          "type": "boolean",
+          "description": "Whether this account is the user's preferred withdrawal destination."
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "Whether the account name has been verified."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "bankName",
+        "bankCode",
+        "accountNumberMasked",
+        "accountName",
+        "preferred",
+        "verified",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudTaskSubmission": {
+      "title": "Cloud Task Submission",
+      "description": "Synced task submission record scoped strictly to its submitting user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the submitter."
+        },
+        "taskId": {
+          "type": "string",
+          "description": "Referenced task ID."
+        },
+        "taskTitle": {
+          "type": "string",
+          "description": "Display title of the task."
+        },
+        "rewardAmount": {
+          "type": "number",
+          "description": "Reward amount in Naira for the task."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Under Review", "More Information Required", "Approved", "Rejected"],
+          "description": "Current submission verification status."
+        },
+        "sandbox": {
+          "type": "boolean",
+          "description": "True if this submission belongs to Free Testing / Sandbox mode."
+        },
+        "submissionReference": {
+          "type": "string",
+          "description": "Unique submission tracking reference."
+        },
+        "textAnswer": {
+          "type": "string",
+          "description": "Optional text answer submitted by the user."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional submission notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "taskId",
+        "taskTitle",
+        "rewardAmount",
+        "status",
+        "sandbox",
+        "submissionReference",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudWithdrawalRecord": {
+      "title": "Cloud Withdrawal Record",
+      "description": "Masked payout withdrawal record separating sandbox test withdrawals from real withdrawal requests.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the requester."
+        },
+        "bankName": {
+          "type": "string",
+          "description": "Destination bank name."
+        },
+        "bankCode": {
+          "type": "string",
+          "description": "Destination bank code."
+        },
+        "accountNumberMasked": {
+          "type": "string",
+          "description": "Masked destination account number."
+        },
+        "accountName": {
+          "type": "string",
+          "description": "Destination account holder name."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Gross withdrawal amount in Naira."
+        },
+        "fee": {
+          "type": "number",
+          "description": "Transfer fee in Naira."
+        },
+        "netAmount": {
+          "type": "number",
+          "description": "Net payout amount in Naira."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Processing", "Paid", "Rejected"],
+          "description": "Payout lifecycle status. Non-sandbox Paid status is strictly locked to verified admin/server updates."
+        },
+        "sandbox": {
+          "type": "boolean",
+          "description": "True if this withdrawal is a TEST ONLY sandbox payout."
+        },
+        "reference": {
+          "type": "string",
+          "description": "Unique withdrawal reference identifier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "bankName",
+        "bankCode",
+        "accountNumberMasked",
+        "accountName",
+        "amount",
+        "fee",
+        "netAmount",
+        "status",
+        "sandbox",
+        "reference",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudWalletSnapshot": {
+      "title": "Cloud Wallet Snapshot",
+      "description": "Synced mirror separating real and sandbox wallet balances for backup visibility.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the wallet owner."
+        },
+        "availableBalance": {
+          "type": "number",
+          "description": "Available real funded balance."
+        },
+        "pendingBalance": {
+          "type": "number",
+          "description": "Pending real funded balance."
+        },
+        "totalEarned": {
+          "type": "number",
+          "description": "Lifetime real funded earnings."
+        },
+        "totalWithdrawn": {
+          "type": "number",
+          "description": "Lifetime real funded withdrawals."
+        },
+        "sandboxAvailableBalance": {
+          "type": "number",
+          "description": "TEST ONLY sandbox available balance."
+        },
+        "sandboxPendingBalance": {
+          "type": "number",
+          "description": "TEST ONLY sandbox pending balance."
+        },
+        "sandboxTotalEarned": {
+          "type": "number",
+          "description": "TEST ONLY sandbox total earned."
+        },
+        "sandboxTotalWithdrawn": {
+          "type": "number",
+          "description": "TEST ONLY sandbox total withdrawn."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "ownerId",
+        "availableBalance",
+        "pendingBalance",
+        "totalEarned",
+        "totalWithdrawn",
+        "sandboxAvailableBalance",
+        "sandboxPendingBalance",
+        "sandboxTotalEarned",
+        "sandboxTotalWithdrawn",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRoleRecord": {
+      "title": "Admin Role Record",
+      "description": "Server-managed administrator role record checked by Firestore rules.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin", "superadmin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRoleRecord" },
+      "description": "Read-only admin membership markers managed strictly outside client apps."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserCloudProfile" },
+      "description": "Private user profile and language/low-data preferences owned by userId."
+    },
+    "/users/{userId}/bankAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/CloudBankAccount" },
+      "description": "Masked Nigerian withdrawal bank accounts owned by userId."
+    },
+    "/users/{userId}/submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/CloudTaskSubmission" },
+      "description": "User task submissions mirrored to cloud storage."
+    },
+    "/users/{userId}/withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/CloudWithdrawalRecord" },
+      "description": "User withdrawal requests separating sandbox test records from real payouts."
+    },
+    "/users/{userId}/walletSnapshot/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CloudWalletSnapshot" },
+      "description": "Single summary backup document (id='summary') separating real and sandbox balances."
+    }
+  }
+}

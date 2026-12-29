@@ -1,0 +1,269 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Hardened Shared Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPastOrPresentTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.appUserId is string && data.appUserId.size() >= 1 && data.appUserId.size() <= 64 &&
+        data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+        data.preferredLanguage in ['en', 'ha'] &&
+        data.lowDataMode is bool &&
+        (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 32)) &&
+        (!('referralCode' in data) || (data.referralCode is string && data.referralCode.size() <= 40)) &&
+        isValidPastOrPresentTimestamp(data.createdAt) &&
+        isValidPastOrPresentTimestamp(data.updatedAt);
+    }
+
+    function isValidBankAccount(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.bankName is string && data.bankName.size() >= 1 && data.bankName.size() <= 100 &&
+        data.bankCode is string && data.bankCode.size() >= 1 && data.bankCode.size() <= 20 &&
+        data.accountNumberMasked is string && data.accountNumberMasked.size() >= 4 && data.accountNumberMasked.size() <= 24 &&
+        data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 120 &&
+        data.preferred is bool &&
+        data.verified is bool &&
+        isValidPastOrPresentTimestamp(data.createdAt) &&
+        isValidPastOrPresentTimestamp(data.updatedAt);
+    }
+
+    function isValidSubmission(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.taskId is string && data.taskId.size() >= 1 && data.taskId.size() <= 80 &&
+        data.taskTitle is string && data.taskTitle.size() >= 1 && data.taskTitle.size() <= 160 &&
+        data.rewardAmount is number && data.rewardAmount >= 0 && data.rewardAmount <= 1000000 &&
+        data.status in ['Draft', 'Under Review', 'More Information Required', 'Approved', 'Rejected'] &&
+        data.sandbox is bool &&
+        data.submissionReference is string && data.submissionReference.size() >= 1 && data.submissionReference.size() <= 80 &&
+        (!('textAnswer' in data) || (data.textAnswer is string && data.textAnswer.size() <= 2000)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+        isValidPastOrPresentTimestamp(data.createdAt) &&
+        isValidPastOrPresentTimestamp(data.updatedAt);
+    }
+
+    function isValidWithdrawal(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.bankName is string && data.bankName.size() >= 1 && data.bankName.size() <= 100 &&
+        data.bankCode is string && data.bankCode.size() >= 1 && data.bankCode.size() <= 20 &&
+        data.accountNumberMasked is string && data.accountNumberMasked.size() >= 4 && data.accountNumberMasked.size() <= 24 &&
+        data.accountName is string && data.accountName.size() >= 1 && data.accountName.size() <= 120 &&
+        data.amount is number && data.amount > 0 && data.amount <= 5000000 &&
+        data.fee is number && data.fee >= 0 && data.fee <= 100000 &&
+        data.netAmount is number && data.netAmount >= 0 && data.netAmount <= data.amount &&
+        data.status in ['Pending', 'Processing', 'Paid', 'Rejected'] &&
+        data.sandbox is bool &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 80 &&
+        isValidPastOrPresentTimestamp(data.createdAt) &&
+        isValidPastOrPresentTimestamp(data.updatedAt);
+    }
+
+    function isValidWalletSnapshot(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+        data.availableBalance is number && data.availableBalance >= 0 && data.availableBalance <= 100000000 &&
+        data.pendingBalance is number && data.pendingBalance >= 0 && data.pendingBalance <= 100000000 &&
+        data.totalEarned is number && data.totalEarned >= 0 && data.totalEarned <= 100000000 &&
+        data.totalWithdrawn is number && data.totalWithdrawn >= 0 && data.totalWithdrawn <= 100000000 &&
+        data.sandboxAvailableBalance is number && data.sandboxAvailableBalance >= 0 && data.sandboxAvailableBalance <= 100000000 &&
+        data.sandboxPendingBalance is number && data.sandboxPendingBalance >= 0 && data.sandboxPendingBalance <= 100000000 &&
+        data.sandboxTotalEarned is number && data.sandboxTotalEarned >= 0 && data.sandboxTotalEarned <= 100000000 &&
+        data.sandboxTotalWithdrawn is number && data.sandboxTotalWithdrawn >= 0 && data.sandboxTotalWithdrawn <= 100000000 &&
+        isValidPastOrPresentTimestamp(data.createdAt) &&
+        isValidPastOrPresentTimestamp(data.updatedAt);
+    }
+
+    // --- Admin Membership Collection (Server-managed only) ---
+    match /admins/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    // --- Private User Cloud Profile ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().keys().hasAll(['ownerId', 'appUserId', 'fullName', 'preferredLanguage', 'lowDataMode', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'appUserId', 'fullName', 'email', 'phone', 'referralCode', 'preferredLanguage', 'lowDataMode', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+        isValidUserProfile(incoming()) &&
+        isOwner(userId) &&
+        isValidId(userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['appUserId', 'fullName', 'email', 'phone', 'referralCode', 'preferredLanguage', 'lowDataMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // --- Masked Nigerian Bank Accounts ---
+      match /bankAccounts/{accountId} {
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(accountId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().keys().hasAll(['ownerId', 'bankName', 'bankCode', 'accountNumberMasked', 'accountName', 'preferred', 'verified', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'bankName', 'bankCode', 'accountNumberMasked', 'accountName', 'preferred', 'verified', 'createdAt', 'updatedAt']) &&
+          isValidBankAccount(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidBankAccount(incoming()) &&
+          isOwner(userId) &&
+          isValidId(accountId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['bankName', 'bankCode', 'accountNumberMasked', 'accountName', 'preferred', 'verified', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      // --- Task Submissions (Zero self-approval for real non-sandbox tasks) ---
+      match /submissions/{submissionId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(submissionId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(submissionId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().keys().hasAll(['ownerId', 'taskId', 'taskTitle', 'rewardAmount', 'status', 'sandbox', 'submissionReference', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'taskId', 'taskTitle', 'rewardAmount', 'status', 'sandbox', 'submissionReference', 'textAnswer', 'notes', 'createdAt', 'updatedAt']) &&
+          isValidSubmission(incoming()) &&
+          (incoming().sandbox == true || incoming().status in ['Draft', 'Under Review', 'More Information Required'] || isAdmin());
+
+        allow update: if isSignedIn() &&
+          isValidSubmission(incoming()) &&
+          isValidId(submissionId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().status != 'Approved' &&
+              existing().status != 'Rejected' &&
+              incoming().sandbox == existing().sandbox &&
+              (incoming().sandbox == true || incoming().status in ['Draft', 'Under Review', 'More Information Required']) &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['taskTitle', 'status', 'textAnswer', 'notes', 'updatedAt'])
+            )
+          );
+
+        allow delete: if isOwner(userId) && isValidId(submissionId) && existing().status == 'Draft';
+      }
+
+      // --- Withdrawal Records (Terminal state lock & no client 'Paid' forgery on real payouts) ---
+      match /withdrawals/{withdrawalId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(withdrawalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+          isValidId(withdrawalId) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().keys().hasAll(['ownerId', 'bankName', 'bankCode', 'accountNumberMasked', 'accountName', 'amount', 'fee', 'netAmount', 'status', 'sandbox', 'reference', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'bankName', 'bankCode', 'accountNumberMasked', 'accountName', 'amount', 'fee', 'netAmount', 'status', 'sandbox', 'reference', 'createdAt', 'updatedAt']) &&
+          isValidWithdrawal(incoming()) &&
+          (incoming().sandbox == true || incoming().status == 'Pending' || isAdmin());
+
+        allow update: if isSignedIn() &&
+          isValidWithdrawal(incoming()) &&
+          isValidId(withdrawalId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().sandbox == existing().sandbox &&
+          incoming().amount == existing().amount &&
+          incoming().netAmount == existing().netAmount &&
+          (
+            isAdmin() ||
+            (
+              isOwner(userId) &&
+              existing().sandbox == true &&
+              existing().status != 'Paid' &&
+              existing().status != 'Rejected' &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+
+        // Preserve payout audit history
+        allow delete: if false;
+      }
+
+      // --- Wallet Balance Snapshot (Separated Real vs Sandbox balances) ---
+      match /walletSnapshot/{snapshotId} {
+        allow get: if (isOwner(userId) || isAdmin()) && snapshotId == 'summary';
+        allow list: if false;
+
+        allow create: if isOwner(userId) &&
+          snapshotId == 'summary' &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().keys().hasAll([
+            'ownerId',
+            'availableBalance', 'pendingBalance', 'totalEarned', 'totalWithdrawn',
+            'sandboxAvailableBalance', 'sandboxPendingBalance', 'sandboxTotalEarned', 'sandboxTotalWithdrawn',
+            'createdAt', 'updatedAt'
+          ]) &&
+          incoming().keys().hasOnly([
+            'ownerId',
+            'availableBalance', 'pendingBalance', 'totalEarned', 'totalWithdrawn',
+            'sandboxAvailableBalance', 'sandboxPendingBalance', 'sandboxTotalEarned', 'sandboxTotalWithdrawn',
+            'createdAt', 'updatedAt'
+          ]) &&
+          isValidWalletSnapshot(incoming());
+
+        allow update: if isSignedIn() &&
+          isValidWalletSnapshot(incoming()) &&
+          isOwner(userId) &&
+          snapshotId == 'summary' &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'availableBalance', 'pendingBalance', 'totalEarned', 'totalWithdrawn',
+            'sandboxAvailableBalance', 'sandboxPendingBalance', 'sandboxTotalEarned', 'sandboxTotalWithdrawn',
+            'updatedAt'
+          ]);
+
+        allow delete: if false;
+      }
+    }
+  }
+}
